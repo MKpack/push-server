@@ -1,0 +1,21 @@
+package com.zack.push.server.netty.coder;
+
+import com.zack.push.server.protocol.PushFrame;
+import io.netty.buffer.ByteBuf;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.handler.codec.MessageToByteEncoder;
+import io.netty.channel.ChannelHandler;
+import org.springframework.stereotype.Component;
+
+
+@Component
+@ChannelHandler.Sharable
+public final class PushFrameEncoder extends MessageToByteEncoder<PushFrame> {
+    @Override
+    protected void encode(ChannelHandlerContext ctx, PushFrame frame, ByteBuf out) {
+        out.writeInt(PushFrame.MAGIC);
+        out.writeByte(PushFrame.VERSION);
+        out.writeByte(frame.type().getCode());
+        out.writeBytes(frame.body());
+    }
+}

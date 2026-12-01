@@ -24,6 +24,11 @@ public class NettyServer {
     private EventLoopGroup bossGroup;
     private EventLoopGroup workerGroup;
     private Channel serverChannel;
+    private final ServerChannelInitializer serverChannelInitializer;
+
+    public NettyServer(ServerChannelInitializer channelInitializer) {
+        this.serverChannelInitializer = channelInitializer;
+    }
 
     @PostConstruct
     public void start() throws InterruptedException{
@@ -35,7 +40,7 @@ public class NettyServer {
                 .channel(NioServerSocketChannel.class)
                 .option(ChannelOption.SO_BACKLOG, 1024)
                 .childOption(ChannelOption.TCP_NODELAY, true)
-                .childHandler(new ServerChannelInitializer());
+                .childHandler(serverChannelInitializer);
 
         serverChannel = bootstrap.bind(port).sync().channel();
         log.info("Netty server started on port {}", port);

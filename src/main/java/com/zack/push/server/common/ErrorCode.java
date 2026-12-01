@@ -6,7 +6,12 @@ public enum ErrorCode {
 
     SUCCESS(0, HttpStatus.OK, "success"),
 
-    INTERNAL_ERROR(9000, HttpStatus.INTERNAL_SERVER_ERROR, "internal server error");
+    INTERNAL_ERROR(9000, HttpStatus.INTERNAL_SERVER_ERROR, "internal server error"),
+
+    BAD_REQUEST(4000, HttpStatus.BAD_REQUEST, "bad request"),
+
+    ;
+
 
     private final int code;
     private final HttpStatus httpStatus;
