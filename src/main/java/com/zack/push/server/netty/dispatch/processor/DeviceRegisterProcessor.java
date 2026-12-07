@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.regex.Pattern;
@@ -24,9 +25,6 @@ public class DeviceRegisterProcessor implements FrameProcessor {
 
     private static final int OK = 0;
     private static final int TEMPORARILY_UNAVAILABLE = 2001;
-
-    private static final Pattern DEVICE_ID = Pattern.compile(
-            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
 
     private final DeviceService deviceService;
     private final Executor databaseExecutor;
@@ -50,11 +48,9 @@ public class DeviceRegisterProcessor implements FrameProcessor {
     }
 
     @Override
-    public void process(PushFrame frame, DeviceSession deviceSession) {
+    public CompletionStage<Result> process(PushFrame frame, DeviceSession deviceSession) {
         String deviceId = new String(frame.body(), StandardCharsets.US_ASCII);
-        if (!DEVICE_ID.matcher(deviceId).matches()) {
-            throw new CorruptedFrameException("invalid deviceId");
-        }
+
         deviceSession.identify(deviceId);
 
         CompletableFuture<Void> registration;
@@ -65,17 +61,17 @@ public class DeviceRegisterProcessor implements FrameProcessor {
             registration = CompletableFuture.failedFuture(e);
         }
 
-        deviceSession.completeHandshakeWhen(
-                registration,
-                ignored -> deviceSession.reply(result(OK)),
-                error -> {
-                    log.warn("Device registration failed", error);
-                    deviceSession.reply(result(TEMPORARILY_UNAVAILABLE));
-                });
+        return registration.handle((ignored, error) -> {
+            if (error != null) {
+                log.warn("Device registration failed", error);
+                return result(TEMPORARILY_UNAVAILABLE);
+            }
+            return result(OK);
+        });
     }
 
-    private static PushFrame result(int code) {
+    private static Result result(int code) {
         byte[] body = {(byte) (code >>> 8), (byte) code};
-        return new PushFrame(PushFrameType.DEVICE_REGISTER_RESULT, body);
+        return new Result(new PushFrame(PushFrameType.DEVICE_REGISTER_RESULT, body), false);
     }
 }

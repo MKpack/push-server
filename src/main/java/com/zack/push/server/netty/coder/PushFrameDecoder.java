@@ -3,11 +3,9 @@ package com.zack.push.server.netty.coder;
 import com.zack.push.server.protocol.PushFrame;
 import com.zack.push.server.protocol.PushFrameType;
 import io.netty.buffer.ByteBuf;
-import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.ByteToMessageDecoder;
 import io.netty.handler.codec.CorruptedFrameException;
-import org.springframework.stereotype.Component;
 
 import java.util.List;
 
