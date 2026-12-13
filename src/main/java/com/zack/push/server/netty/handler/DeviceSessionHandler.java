@@ -38,6 +38,8 @@ public class DeviceSessionHandler extends SimpleChannelInboundHandler<PushFrame>
     public void channelActive(ChannelHandlerContext ctx) {
         // 创建该连接的会话并存到channel上
         ctx.channel().attr(SESSION_KEY).set(new DeviceSession());
+        log.info("Client connected: channelId={}, remote={}",
+                ctx.channel().id().asShortText(), ctx.channel().remoteAddress());
         ctx.fireChannelActive();
     }
 
@@ -52,6 +54,8 @@ public class DeviceSessionHandler extends SimpleChannelInboundHandler<PushFrame>
         }
 
         FrameProcessor processor = dispatcher.get(frame.type());
+        log.debug("Received frame: channelId={}, deviceId={}, type={}, phase={}",
+                channel.id().asShortText(), session.getDeviceId(), frame.type(), processor.phase());
         final Object request;
         // 判断是否为握手阶段，该阶段两件事：1注册，2请求上线
         if (processor.phase() == FrameProcessor.Phase.HANDSHAKE) {
@@ -99,13 +103,19 @@ public class DeviceSessionHandler extends SimpleChannelInboundHandler<PushFrame>
                 return;
             }
 
+            log.debug("Sent response: channelId={}, deviceId={}, type={}, openSession={}",
+                    channel.id().asShortText(), session.getDeviceId(),
+                    result.response().type(), result.openSession());
+
             if (request != null) {
                 session.finishHandshake();
             }
 
-            if (result != null) {
+            if (result.openSession()) {
                 session.markOnline();
-                channels.bind(session.getDeviceId(),  channel);
+                channels.bind(session.getDeviceId(), channel);
+                log.info("Device session online: channelId={}, deviceId={}",
+                        channel.id().asShortText(), session.getDeviceId());
             }
         });
     }
@@ -121,12 +131,16 @@ public class DeviceSessionHandler extends SimpleChannelInboundHandler<PushFrame>
     public void channelInactive(ChannelHandlerContext ctx) {
         Channel channel = ctx.channel();
         DeviceSession session = channel.attr(SESSION_KEY).getAndSet(null);
+        String deviceId = session != null ? session.getDeviceId() : null;
+        boolean wasOnline = session != null && session.isOnline();
         if (session != null) {
-            if (session.isOnline()) {
-                channels.unBind(session.getDeviceId(), channel);
+            if (wasOnline) {
+                channels.unBind(deviceId, channel);
             }
             session.disconnected();
         }
+        log.info("Client disconnected: channelId={}, remote={}, deviceId={}, wasOnline={}",
+                channel.id().asShortText(), channel.remoteAddress(), deviceId, wasOnline);
 
         ctx.fireChannelInactive();
     }

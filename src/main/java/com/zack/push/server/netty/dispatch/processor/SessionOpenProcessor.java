@@ -5,6 +5,7 @@ import com.zack.push.server.netty.session.DeviceSession;
 import com.zack.push.server.protocol.PushFrame;
 import com.zack.push.server.protocol.PushFrameType;
 import com.zack.push.server.service.DeviceService;
+import io.netty.handler.codec.CorruptedFrameException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -44,7 +45,14 @@ public class SessionOpenProcessor implements FrameProcessor {
 
     @Override
     public CompletionStage<Result> process(PushFrame frame, DeviceSession deviceSession) {
+        if (frame.body().length != 36) {
+            throw new CorruptedFrameException("Invalid deviceId length: " + frame.body().length);
+        }
         String deviceId = new String(frame.body(), StandardCharsets.US_ASCII);
+        log.info("Processing SESSION_OPEN: deviceId={}", deviceId);
+        if (!deviceSession.identify(deviceId)) {
+            throw new CorruptedFrameException("deviceId mismatch");
+        }
 
         CompletableFuture<Boolean> lookup;
         try {
@@ -55,12 +63,15 @@ public class SessionOpenProcessor implements FrameProcessor {
         }
         return lookup.handle((registered, error) -> {
             if (error != null) {
-                log.warn("Device lookup failed during session open", error);
+                log.warn("Device lookup failed during session open: deviceId={}", deviceId, error);
                 return rejected(TEMPORARILY_UNAVAILABLE);
             }
             if (!registered) {
-                return rejected(TEMPORARILY_UNAVAILABLE);
+                log.info("Session open rejected (not registered): deviceId={}, code={}",
+                        deviceId, DEVICE_NOT_REGISTERED);
+                return rejected(DEVICE_NOT_REGISTERED);
             }
+            log.info("Session open approved (SESSION_READY): deviceId={}", deviceId);
             return new Result(new PushFrame(PushFrameType.SESSION_READY, new byte[0]), true);
         });
     }

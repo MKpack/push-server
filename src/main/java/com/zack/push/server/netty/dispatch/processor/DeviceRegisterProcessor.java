@@ -49,7 +49,11 @@ public class DeviceRegisterProcessor implements FrameProcessor {
 
     @Override
     public CompletionStage<Result> process(PushFrame frame, DeviceSession deviceSession) {
+        if (frame.body().length != 36) {
+            throw new CorruptedFrameException("Invalid deviceId length: " + frame.body().length);
+        }
         String deviceId = new String(frame.body(), StandardCharsets.US_ASCII);
+        log.info("Processing DEVICE_REGISTER: deviceId={}", deviceId);
 
         deviceSession.identify(deviceId);
 
@@ -63,9 +67,10 @@ public class DeviceRegisterProcessor implements FrameProcessor {
 
         return registration.handle((ignored, error) -> {
             if (error != null) {
-                log.warn("Device registration failed", error);
+                log.warn("Device registration failed: deviceId={}", deviceId, error);
                 return result(TEMPORARILY_UNAVAILABLE);
             }
+            log.info("Device registered successfully: deviceId={}", deviceId);
             return result(OK);
         });
     }
