@@ -29,7 +29,7 @@ public class PushFrameDecoder extends ByteToMessageDecoder {
             return;
         }
 
-        // 判断开始的第一个Int不是MAGIC，或者第四个字节是VERSION则退回丢弃
+        // 判断开始的第一个Int不是MAGIC，或者第四个字节不是VERSION则退回丢弃
         int start = byteBuf.readerIndex();
         int magic = byteBuf.getInt(start);
         int version = byteBuf.getUnsignedByte(start + 4);
@@ -58,10 +58,12 @@ public class PushFrameDecoder extends ByteToMessageDecoder {
             throw new CorruptedFrameException("Invalid body length: " + bodyLength);
         }
 
+        // 如果可读的帧小于该帧应有的真实长度，则判帧不全返回
         if (byteBuf.readableBytes() < HEADER_SIZE + bodyLength) {
             return;
         }
 
+        // 读帧的BODY内容
         byteBuf.skipBytes(HEADER_SIZE);
         byte[] body = new byte[bodyLength];
         byteBuf.readBytes(body);

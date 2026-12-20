@@ -1,13 +1,18 @@
 package com.zack.push.server.protocol;
 
 public enum PushFrameType {
-    SESSION_OPEN(0x01),
-    SESSION_READY(0x02),
-    HEARTBEAT(0x03),
-    HEARTBEAT_REPLY(0x04),
-    DEVICE_REGISTER(0x05),
-    DEVICE_REGISTER_RESULT(0x06),
-    SESSION_REJECTED(0x07);
+
+    // 0x1x: 注册与会话
+    DEVICE_REGISTER(0x11),
+    DEVICE_REGISTER_RESULT(0x12),
+    SESSION_OPEN(0x13),
+    SESSION_READY(0x14),
+    SESSION_REJECTED(0x15),
+
+    // 0x2x: 心跳保活
+    HEARTBEAT(0x21),
+    HEARTBEAT_REPLY(0x22),
+    ;
 
     private static final PushFrameType[] TYPES = values();
 

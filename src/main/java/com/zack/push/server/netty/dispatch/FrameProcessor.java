@@ -17,8 +17,18 @@ public interface FrameProcessor {
         ONLINE
     }
 
-    record Result(PushFrame response, boolean openSession) {
+    record Result(PushFrame response, boolean openSession, String openDeviceId) {
+        public static Result handshake(PushFrame response) {
+            return new Result(response, false, null);
+        }
 
+        public static Result reply(PushFrame response) {
+            return new Result(response, false, null);
+        }
+
+        public static Result open(PushFrame response, String deviceId) {
+            return new Result(response, true, deviceId);
+        }
     }
 
     PushFrameType supportType();

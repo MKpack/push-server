@@ -11,8 +11,19 @@ public class Device {
     @TableId(value = "device_id", type = IdType.INPUT)
     private String deviceId;
 
+    @TableField("install_uuid")
+    private String installUuid;
+
     @TableField
     private LocalDateTime createdAt;
+
+    public void setInstallUuid(String installUuid) {
+        this.installUuid = installUuid;
+    }
+
+    public String getInstallUuid() {
+        return installUuid;
+    }
 
     public String getDeviceId() {
         return deviceId;

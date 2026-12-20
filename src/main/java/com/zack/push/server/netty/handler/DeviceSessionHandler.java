@@ -7,6 +7,8 @@ import com.zack.push.server.netty.session.DeviceSession;
 import com.zack.push.server.protocol.PushFrame;
 import io.netty.channel.*;
 import io.netty.handler.codec.CorruptedFrameException;
+import io.netty.handler.timeout.IdleState;
+import io.netty.handler.timeout.IdleStateEvent;
 import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -112,6 +114,10 @@ public class DeviceSessionHandler extends SimpleChannelInboundHandler<PushFrame>
             }
 
             if (result.openSession()) {
+                if (result.openDeviceId() == null || !session.identify(result.openDeviceId())) {
+                    closeForFailure(channel, new CorruptedFrameException("deviceId mismatch"));
+                    return;
+                }
                 session.markOnline();
                 channels.bind(session.getDeviceId(), channel);
                 log.info("Device session online: channelId={}, deviceId={}",
@@ -143,6 +149,22 @@ public class DeviceSessionHandler extends SimpleChannelInboundHandler<PushFrame>
                 channel.id().asShortText(), channel.remoteAddress(), deviceId, wasOnline);
 
         ctx.fireChannelInactive();
+    }
+
+    @Override
+    public void userEventTriggered(ChannelHandlerContext ctx, Object evt) throws Exception {
+        // 如果是读空闲超时事件则关闭该连接
+        if (evt instanceof IdleStateEvent event && event.state() == IdleState.READER_IDLE) {
+            Channel channel = ctx.channel();
+            DeviceSession session = channel.attr(SESSION_KEY).get();
+            String deviceId = session != null ? session.getDeviceId() : null;
+            boolean online = session != null && session.isOnline();
+            log.info("Closing idle connection: channelId={}, remote={}, deviceId={}, online={}",
+                    channel.id().asShortText(), channel.remoteAddress(), deviceId, online);
+            ctx.close();
+            return;
+        }
+        super.userEventTriggered(ctx, evt);
     }
 
     //  当Netty 的 Pipeline 在处理数据的任何阶段抛出未捕获的异常时，就会触发此方法。

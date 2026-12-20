@@ -4,6 +4,7 @@ import com.zack.push.server.netty.dispatch.FrameProcessor;
 import com.zack.push.server.netty.session.DeviceSession;
 import com.zack.push.server.protocol.PushFrame;
 import com.zack.push.server.protocol.PushFrameType;
+import com.zack.push.server.protocol.PushResultCode;
 import com.zack.push.server.service.DeviceService;
 import io.netty.handler.codec.CorruptedFrameException;
 import org.slf4j.Logger;
@@ -20,9 +21,6 @@ import java.util.concurrent.RejectedExecutionException;
 @Component
 public class SessionOpenProcessor implements FrameProcessor {
     private static final Logger log = LoggerFactory.getLogger(SessionOpenProcessor.class);
-    private static final int DEVICE_NOT_REGISTERED = 1001;
-    private static final int TEMPORARILY_UNAVAILABLE = 2001;
-
 
     private final DeviceService deviceService;
     private final Executor databaseExecutor;
@@ -50,9 +48,6 @@ public class SessionOpenProcessor implements FrameProcessor {
         }
         String deviceId = new String(frame.body(), StandardCharsets.US_ASCII);
         log.info("Processing SESSION_OPEN: deviceId={}", deviceId);
-        if (!deviceSession.identify(deviceId)) {
-            throw new CorruptedFrameException("deviceId mismatch");
-        }
 
         CompletableFuture<Boolean> lookup;
         try {
@@ -64,20 +59,19 @@ public class SessionOpenProcessor implements FrameProcessor {
         return lookup.handle((registered, error) -> {
             if (error != null) {
                 log.warn("Device lookup failed during session open: deviceId={}", deviceId, error);
-                return rejected(TEMPORARILY_UNAVAILABLE);
+                return rejected(PushResultCode.TEMPORARILY_UNAVAILABLE);
             }
             if (!registered) {
                 log.info("Session open rejected (not registered): deviceId={}, code={}",
-                        deviceId, DEVICE_NOT_REGISTERED);
-                return rejected(DEVICE_NOT_REGISTERED);
+                        deviceId, PushResultCode.DEVICE_NOT_REGISTERED.getCode());
+                return rejected(PushResultCode.DEVICE_NOT_REGISTERED);
             }
             log.info("Session open approved (SESSION_READY): deviceId={}", deviceId);
-            return new Result(new PushFrame(PushFrameType.SESSION_READY, new byte[0]), true);
+            return Result.open(new PushFrame(PushFrameType.SESSION_READY, new byte[0]), deviceId);
         });
     }
 
-    private static Result rejected(int code) {
-        byte[] body = {(byte) (code >>> 8), (byte) code};
-        return new Result(new PushFrame(PushFrameType.SESSION_REJECTED, body), false);
+    private static Result rejected(PushResultCode resultCode) {
+        return Result.handshake(new PushFrame(PushFrameType.SESSION_REJECTED, resultCode.toBytes()));
     }
 }
