@@ -1,28 +1,49 @@
 package com.zack.push.server.controller;
 
 import com.zack.push.server.common.ApiResponse;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
+import com.zack.push.server.service.AppService;
+import com.zack.push.server.service.PushMessageService;
+import com.zack.push.server.service.TokenService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequestMapping("/api")
 public class TestMessageController {
-    @GetMapping("/send")
-    public ApiResponse<Void> sendFixed() {
-        return doSend("hello from push server");
+    @Autowired
+    private AppService appService;
+    @Autowired
+    private TokenService tokenService;
+    @Autowired
+    private PushMessageService pushMessageService;
+
+    public record CreateAppRequest(String pkg, String appName) {
     }
 
-    @GetMapping("/send/{content}")
-    public ApiResponse<Void> send(@PathVariable String content) {
-        return doSend(content);
+    public record RegisterTokenRequest(String deviceId, String appKey, String pkg) {
     }
 
-    private ApiResponse<Void> doSend(String content) {
-//        Channel ch = DeviceChannelHolder.channel;
-//        if (ch == null || !ch.isActive()) {
-//            throw new BusinessException(ErrorCode.INTERNAL_ERROR);
-//        }
-//        ch.writeAndFlush(content + "\n");
-        return ApiResponse.ok();
+    public record PushRequest(String appKey, String appSecret, String token, String payload) {
+    }
+
+    @PostMapping("/app/create")
+    public ApiResponse<AppService.CreatedApp> createApp(@RequestBody CreateAppRequest request) {
+        return ApiResponse.ok(appService.createApp(request.pkg(), request.appName()));
+    }
+
+    @PostMapping("/token/register")
+    public ApiResponse<String> registerToken(@RequestBody RegisterTokenRequest request) {
+        String token = tokenService.registerAppToken(request.deviceId(), request.appKey(), request.pkg());
+        return ApiResponse.ok(token);
+    }
+
+    @PostMapping("/push/send")
+    public ApiResponse<Long> send(@RequestBody PushRequest request) {
+        long msgId = pushMessageService.sendByToken(
+                request.appKey(), request.appSecret(), request.token(), request.payload());
+        return ApiResponse.ok(msgId);
     }
 }

@@ -12,6 +12,10 @@ public enum PushFrameType {
     // 0x2x: 心跳保活
     HEARTBEAT(0x21),
     HEARTBEAT_REPLY(0x22),
+
+    // 0x3x: 推送消息
+    PUSH_DELIVER(0x31),
+    PUSH_ACK(0x32),
     ;
 
     private static final PushFrameType[] TYPES = values();

@@ -17,6 +17,12 @@ public interface FrameProcessor {
         ONLINE
     }
 
+    /**
+     *
+     * @param response      发给客户端的响应帧
+     * @param openSession   是否把当前连接标记为online
+     * @param openDeviceId  要绑定的deviceId
+     */
     record Result(PushFrame response, boolean openSession, String openDeviceId) {
         public static Result handshake(PushFrame response) {
             return new Result(response, false, null);
@@ -28,6 +34,10 @@ public interface FrameProcessor {
 
         public static Result open(PushFrame response, String deviceId) {
             return new Result(response, true, deviceId);
+        }
+
+        public static Result noReply() {
+            return new Result(null, false, null);
         }
     }
 
