@@ -29,7 +29,7 @@ public class TokenService {
 
     /**
      * 幂等签发/恢复应用推送 Token：
-     * 同一设备上的同一应用始终复用同一个 Token（卸载后重装自动恢复 ACTIVE）。
+     * 同一设备上的同一应用始终复用同一个 Token（卸载后重装自动恢复 ACTIVE）
      */
     public String registerAppToken(String deviceId, String appKey, String pkg) {
         if (deviceId == null || deviceId.length() != 36 || !deviceService.isRegistered(deviceId)) {

@@ -16,6 +16,10 @@ public enum PushFrameType {
     // 0x3x: 推送消息
     PUSH_DELIVER(0x31),
     PUSH_ACK(0x32),
+
+    // 0x4x: 应用注册
+    APP_REGISTER(0x41),
+    APP_REGISTER_RESULT(0x42),
     ;
 
     private static final PushFrameType[] TYPES = values();
